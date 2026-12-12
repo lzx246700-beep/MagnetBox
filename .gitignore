@@ -1,0 +1,7 @@
+node_modules/
+dist/
+out/
+.DS_Store
+*.log
+preset-sources.json
+build/extra/preset-sources.json

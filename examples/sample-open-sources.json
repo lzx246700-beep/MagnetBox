@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "name": "MagnetBox 公开无害示例源包",
+  "description": "仅包含公开、无害的开源资讯与开源镜像示例源，用于演示 web_rule / tme_web / rss 三类源规则结构。所有地址均为公开站点，绝不包含任何成人或违规站点。web_rule 演示规则默认停用，可按需在源管理中开启。",
+  "sources": [
+    {
+      "id": "rss-ubuntu-blog",
+      "name": "Ubuntu 官方博客 RSS",
+      "type": "rss",
+      "enabled": true,
+      "url": "https://ubuntu.com/blog/feed",
+      "maxItems": 50,
+      "note": "公开无害的 Ubuntu 官方博客 RSS 2.0 源，用于验证 rss 类型的抓取与条目解析。"
+    },
+    {
+      "id": "tme-telegram-official",
+      "name": "Telegram 官方公告频道",
+      "type": "tme_web",
+      "enabled": true,
+      "channels": [
+        "telegram"
+      ],
+      "note": "Telegram 官方公告频道（t.me/s/telegram），公开无害，用于验证 tme_web 频道解析。"
+    },
+    {
+      "id": "demo-linuxtracker-open-mirror",
+      "name": "LinuxTracker 开源镜像（演示规则）",
+      "type": "web_rule",
+      "enabled": false,
+      "searchUrl": "https://linuxtracker.org/index.php?page=torrents&search={q}&pages={page}",
+      "pageParam": "pages",
+      "headers": {
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"
+      },
+      "encoding": "utf-8",
+      "list": {
+        "item": "table.lista tbody tr",
+        "title": "a.torrent-name",
+        "detailUrl": "a.torrent-name@href",
+        "cover": "img.torrent-cover@data-src||src",
+        "meta": "td.torrent-desc",
+        "date": "td.torrent-date",
+        "size": "td.torrent-size",
+        "magnet": "a.magnet@href"
+      },
+      "detail": {
+        "magnetSelector": [
+          "a.magnet@href",
+          "a[href^='magnet:']@href"
+        ],
+        "magnetRegex": "magnet:\\?xt=urn:btih:[A-Za-z0-9]{32,40}[^\\s\"'<>]*",
+        "streamRegex": "https?:\\/\\/[^\\s\"'<>]+\\.(?:mp4|m3u8)(?:[?#][^\\s\"'<>]*)?",
+        "size": "td.torrent-size",
+        "date": "time@datetime"
+      },
+      "note": "开源 Linux 发行版镜像站的演示规则，选择器仅作结构示范，实际以目标站点 DOM 为准；默认停用，可按需启停。"
+    }
+  ]
+}

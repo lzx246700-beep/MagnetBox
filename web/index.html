@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: http: data:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>磁力盒 MagnetBox</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+
+  <!-- ===== 顶部导航 ===== -->
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <h1 class="app-title">磁力盒 MagnetBox</h1>
+      <button id="btn-lock-now" class="btn btn-ghost btn-sm" type="button" hidden>锁屏</button>
+    </div>
+
+    <nav class="header-actions" aria-label="工具栏">
+      <button id="btn-blur-toggle" class="btn btn-ghost btn-sm" type="button" aria-pressed="false">隐身模糊</button>
+      <button id="btn-open-favorites" class="btn btn-ghost btn-sm" type="button">收藏 / 历史</button>
+      <button id="btn-open-sources" class="btn btn-ghost btn-sm" type="button">源管理</button>
+      <button id="btn-open-settings" class="btn btn-ghost btn-sm" type="button">设置</button>
+    </nav>
+  </header>
+
+  <!-- ===== 主内容 ===== -->
+  <main class="app-main">
+
+    <!-- 搜索区 -->
+    <section class="search-area" aria-label="搜索">
+      <form id="search-form" class="search-form" autocomplete="off" novalidate>
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
+              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+              <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+            </svg>
+          </span>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            name="q"
+            placeholder="输入关键词、番号或频道内容，回车检索…"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="search">
+          <button id="btn-clear-search" class="search-clear" type="button" aria-label="清空搜索" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+              <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+              <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+            </svg>
+          </button>
+          <button id="btn-search-submit" class="btn btn-primary search-submit" type="submit">检索</button>
+        </div>
+      </form>
+
+      <div id="filter-pills" class="filter-pills" role="group" aria-label="筛选">
+        <button class="pill is-active" type="button" data-filter="all" aria-pressed="true">全部</button>
+        <button class="pill" type="button" data-filter="magnet" aria-pressed="false">有磁力</button>
+      </div>
+
+      <div id="discover-bar" class="discover-bar" aria-label="热门推荐" hidden></div>
+
+      <div id="source-reports" class="source-reports" aria-live="polite"></div>
+    </section>
+
+    <!-- 结果区 -->
+    <section class="results-area" aria-label="搜索结果">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="72" height="72" focusable="false">
+            <rect x="10" y="14" width="44" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"></rect>
+            <line x1="10" y1="26" x2="54" y2="26" stroke="currentColor" stroke-width="3"></line>
+            <circle cx="22" cy="20" r="2.4" fill="currentColor"></circle>
+            <circle cx="30" cy="20" r="2.4" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <h2 class="empty-title">还没有结果</h2>
+        <p class="empty-text">先添加一个源，再从搜索框输入关键词开始检索。所有查询都在本地浏览器里完成。</p>
+        <button id="btn-empty-open-sources" class="btn btn-primary" type="button">打开源管理</button>
+      </div>
+
+      <div id="results-list" class="results-list"></div>
+
+      <div id="load-more-wrap" class="toolbar-row" hidden>
+        <button id="btn-load-more" class="btn btn-ghost" type="button">加载更多结果</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== 弹窗：源管理 ===== -->
+  <div id="modal-sources" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-sources-title">
+      <header class="modal-head">
+        <h2 id="modal-sources-title" class="modal-title">源管理</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+            <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="import-grid">
+          <div class="panel panel-wide">
+            <h3 class="panel-title">源包订阅（一键更新）</h3>
+            <p class="panel-hint">订阅一个公开源包地址，之后可随时一键拉取最新源配置</p>
+            <div class="input-row">
+              <input id="subscription-url-input" class="input" type="url" placeholder="https://example.com/sources.json（可选，保存后自动同步）" autocomplete="off" spellcheck="false">
+              <button id="btn-sync-subscription" class="btn btn-primary" type="button">同步订阅</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title">从文件导入</h3>
+            <p class="panel-hint">支持 MagnetBox 源包（.json）</p>
+            <input id="import-file-input" type="file" accept=".json,application/json" hidden>
+            <button id="btn-import-file" class="btn btn-ghost btn-block" type="button">选择 .json 文件</button>
+          </div>
+
+          <div class="panel">
+            <h3 class="panel-title">从链接导入</h3>
+            <p class="panel-hint">填写可公开访问的源包地址</p>
+            <div class="input-row">
+              <input id="import-url-input" class="input" type="url" placeholder="https://example.com/sources.json" autocomplete="off" spellcheck="false">
+              <button id="btn-import-url" class="btn btn-ghost" type="button">导入</button>
+            </div>
+          </div>
+
+          <div class="panel panel-wide">
+            <h3 class="panel-title">粘贴 JSON 导入</h3>
+            <p class="panel-hint">把源包内容直接粘贴到这里</p>
+            <textarea id="import-json-input" class="input textarea" rows="6" placeholder='{"sources": [ ... ]}' spellcheck="false"></textarea>
+            <div class="input-row input-row-end">
+              <button id="btn-import-json" class="btn btn-primary" type="button">解析并导入</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar-row">
+          <button id="btn-export-sources" class="btn btn-ghost btn-sm" type="button">导出源包</button>
+        </div>
+
+        <hr class="divider">
+
+        <div class="section-head">
+          <h3 class="panel-title">已添加的源</h3>
+          <div class="test-row">
+            <input id="test-query-input" class="input input-sm" type="text" value="ubuntu" placeholder="测试关键词" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+
+        <div id="sources-list" class="sources-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 弹窗：收藏 / 历史 ===== -->
+  <div id="modal-favorites" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-favorites-title">
+      <header class="modal-head">
+        <h2 id="modal-favorites-title" class="modal-title">收藏 / 历史</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+            <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="tabs" role="tablist" aria-label="收藏与历史">
+          <button class="tab is-active" type="button" role="tab" data-tab="favorites" aria-selected="true">收藏</button>
+          <button class="tab" type="button" role="tab" data-tab="history" aria-selected="false">历史</button>
+        </div>
+
+        <div id="tab-favorites-panel" class="tab-panel" role="tabpanel">
+          <div id="favorites-list" class="favorites-list"></div>
+        </div>
+
+        <div id="tab-history-panel" class="tab-panel" role="tabpanel" hidden>
+          <div class="toolbar-row toolbar-row-end">
+            <button id="btn-clear-history" class="btn btn-danger btn-sm" type="button">清空历史</button>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 弹窗：设置 ===== -->
+  <div id="modal-settings" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+      <header class="modal-head">
+        <h2 id="modal-settings-title" class="modal-title">设置</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+            <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="field-label" for="setting-proxy-mode">代理模式</label>
+          <select id="setting-proxy-mode" class="input select">
+            <option value="system">跟随系统代理</option>
+            <option value="direct">直连（不使用代理）</option>
+            <option value="custom">自定义代理</option>
+          </select>
+        </div>
+
+        <div id="setting-proxy-url-wrap" class="form-group" hidden>
+          <label class="field-label" for="setting-proxy-url">代理地址</label>
+          <input id="setting-proxy-url" class="input" type="text" placeholder="http://127.0.0.1:7890" autocomplete="off" spellcheck="false">
+          <p class="field-hint">支持 http / https / socks5 形式的地址。</p>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row" for="setting-blur-covers">
+            <input id="setting-blur-covers" class="checkbox" type="checkbox">
+            <span>默认模糊封面图（隐身模式）</span>
+          </label>
+          <p class="field-hint">开启后所有结果封面都会被模糊处理，鼠标悬停可临时看清。</p>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row" for="setting-auto-fetch-details">
+            <input id="setting-auto-fetch-details" class="checkbox" type="checkbox" checked>
+            <span>搜索后自动拉取前 8 条磁力（推荐，免手动点获取）</span>
+          </label>
+          <p class="field-hint">仅对需要进入详情页解析的规则源生效，单条失败会保留手动「获取磁力」按钮。</p>
+        </div>
+
+        <div class="toolbar-row">
+          <button id="btn-save-settings" class="btn btn-primary" type="button">保存设置</button>
+        </div>
+
+        <hr class="divider">
+
+        <h3 class="panel-title">PIN 锁屏</h3>
+        <p class="field-hint" id="pin-status-text">尚未设置 PIN</p>
+
+        <div class="input-row">
+          <input id="setting-pin-input" class="input" type="password" inputmode="numeric" maxlength="8" placeholder="4–8 位数字" autocomplete="new-password">
+          <button id="btn-set-pin" class="btn btn-ghost" type="button">设置 PIN</button>
+          <button id="btn-clear-pin" class="btn btn-danger" type="button">清除 PIN</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 弹窗：详情与剧照预览 ===== -->
+  <div id="modal-detail" class="modal-backdrop" hidden>
+    <section class="modal modal-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <header class="modal-head">
+        <h2 id="detail-title" class="modal-title">详情</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="16" height="16" focusable="false">
+            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+            <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div class="modal-body detail-body">
+        <div id="detail-meta-wrap" class="detail-meta-wrap"></div>
+
+        <section class="detail-section">
+          <div class="section-head">
+            <h3 class="panel-title">磁力链接</h3>
+            <span id="detail-magnet-hint" class="detail-hint"></span>
+          </div>
+          <div id="detail-magnets-list" class="sources-list"></div>
+        </section>
+
+        <section id="detail-gallery-section" class="detail-section">
+          <div class="section-head">
+            <h3 class="panel-title">剧照预览</h3>
+            <span id="detail-gallery-hint" class="detail-hint"></span>
+          </div>
+          <div id="detail-gallery" class="detail-gallery"></div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 弹窗：剧照大图灯箱 ===== -->
+  <div id="modal-lightbox" class="modal-backdrop modal-lightbox" hidden>
+    <div class="lightbox-stage" role="dialog" aria-modal="true" aria-label="剧照大图">
+      <button class="icon-btn lightbox-close" type="button" data-close-modal aria-label="关闭">
+        <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
+          <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+          <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
+        </svg>
+      </button>
+
+      <button id="btn-lightbox-prev" class="lightbox-nav lightbox-nav-prev" type="button" aria-label="上一张">
+        <svg viewBox="0 0 24 24" width="22" height="22" focusable="false">
+          <polyline points="15 18 9 12 15 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        </svg>
+      </button>
+
+      <img id="lightbox-img" class="lightbox-img" alt="">
+
+      <button id="btn-lightbox-next" class="lightbox-nav lightbox-nav-next" type="button" aria-label="下一张">
+        <svg viewBox="0 0 24 24" width="22" height="22" focusable="false">
+          <polyline points="9 18 15 12 9 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        </svg>
+      </button>
+
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- ===== 全屏 PIN 锁屏 ===== -->
+  <div id="lock-overlay" class="lock-overlay" hidden>
+    <div class="lock-panel">
+      <div class="lock-brand">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>磁力盒 MagnetBox</span>
+      </div>
+      <p class="lock-hint">内容已锁定，请输入 PIN 解锁</p>
+
+      <form id="lock-form" class="lock-form" autocomplete="off">
+        <input id="lock-pin-input" class="input lock-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off" aria-label="PIN">
+        <button id="btn-unlock" class="btn btn-primary" type="submit">解锁</button>
+      </form>
+
+      <p id="lock-error" class="lock-error" role="alert" aria-live="assertive"></p>
+    </div>
+  </div>
+
+  <!-- ===== Toast ===== -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+</body>
+</html>
